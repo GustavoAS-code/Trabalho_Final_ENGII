@@ -1,0 +1,20 @@
+services:
+  postgres_esporte:
+    image: postgres:16-alpine
+    container_name: esporte_amador_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-esporte_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-esporte_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-esporte_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - dados_postgres_esporte:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-esporte_user} -d ${POSTGRES_DB:-esporte_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+volumes:
+  dados_postgres_esporte:
