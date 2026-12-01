@@ -1,0 +1,8 @@
+CHANGELOG - TRABALHO FINAL DE ENGENHARIA DE SOFTWARE II
+PROJETO: ARRECADACAO NO ESPORTE AMADOR (UFPI - CSHNB)
+
+- Infraestrutura Docker (PostgreSQL 16), .env.example, .gitignore e requirements.txt.
+- Conexao com banco e 6 modelos ORM (Usuario, Equipe, Campanha, Doacao, ComprovanteMural, LogAuditoria).
+- Seguranca com hash de senha, JWT e controle de acesso por perfil (GESTOR / TORCEDOR).
+- Modulos RESTful: autenticacao, equipes/campanhas, doacoes simuladas com idempotencia, mural e auditoria.
+- Suite de testes automatizados com Pytest (5 casos de teste) e README.md.
