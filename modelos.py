@@ -3,10 +3,12 @@ from banco import banco_de_dados as db
 
 
 def agora_utc():
+    # Retorna data e hora atuais em UTC para padronizar registros no banco
     return datetime.now(timezone.utc)
 
 
 class Usuario(db.Model):
+    # Tabela de usuários com distinção de perfil (GESTOR ou TORCEDOR)
     __tablename__ = "usuarios"
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(120), nullable=False)
@@ -18,6 +20,7 @@ class Usuario(db.Model):
     doacoes = db.relationship("Doacao", back_populates="torcedor", lazy=True)
 
     def para_dicionario(self):
+        # Serializa os dados públicos do usuário omitindo o hash da senha
         return {
             "id": self.id,
             "nome": self.nome,
@@ -27,6 +30,7 @@ class Usuario(db.Model):
         }
     
 class Equipe(db.Model):
+    # Tabela de equipes esportivas amadoras vinculadas a um gestor (FK)
     __tablename__ = "equipes"
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(120), nullable=False)
@@ -39,6 +43,7 @@ class Equipe(db.Model):
     campanhas = db.relationship("Campanha", back_populates="equipe", cascade="all, delete-orphan")
 
     def para_dicionario(self):
+        # Serializa os dados da equipe para retorno JSON na API
         return {
             "id": self.id,
             "nome": self.nome,
@@ -49,6 +54,7 @@ class Equipe(db.Model):
         }
 
 class Campanha(db.Model):
+    # Tabela de campanhas com meta financeira e saldo acumulado (1:N com Equipe)
     __tablename__ = "campanhas"
     id = db.Column(db.Integer, primary_key=True)
     titulo = db.Column(db.String(150), nullable=False)
@@ -63,6 +69,7 @@ class Campanha(db.Model):
     comprovantes = db.relationship("ComprovanteMural", back_populates="campanha", cascade="all, delete-orphan")
 
     def para_dicionario(self):
+        # Calcula o percentual atingido da meta e serializa a campanha
         progresso = round((self.valor_arrecadado / self.meta_valor) * 100, 2) if self.meta_valor > 0 else 0.0
         return {
             "id": self.id,
@@ -78,6 +85,7 @@ class Campanha(db.Model):
 
 
 class Doacao(db.Model):
+    # Tabela de doações simuladas com chave única de idempotência
     __tablename__ = "doacoes"
     id = db.Column(db.Integer, primary_key=True)
     valor = db.Column(db.Float, nullable=False)
@@ -91,6 +99,7 @@ class Doacao(db.Model):
     torcedor = db.relationship("Usuario", back_populates="doacoes")
 
     def para_dicionario(self):
+        # Serializa os dados da transação de doação
         return {
             "id": self.id,
             "valor": round(float(self.valor), 2),
@@ -104,6 +113,7 @@ class Doacao(db.Model):
 
 
 class ComprovanteMural(db.Model):
+    # Tabela de comprovantes e notas fiscais do Mural de Prestação de Contas
     __tablename__ = "comprovantes_mural"
     id = db.Column(db.Integer, primary_key=True)
     titulo_despesa = db.Column(db.String(150), nullable=False)
@@ -116,6 +126,7 @@ class ComprovanteMural(db.Model):
     campanha = db.relationship("Campanha", back_populates="comprovantes")
 
     def para_dicionario(self):
+        # Serializa o comprovante sem expor o caminho físico interno no servidor
         return {
             "id": self.id,
             "titulo_despesa": self.titulo_despesa,
@@ -128,6 +139,7 @@ class ComprovanteMural(db.Model):
 
 
 class LogAuditoria(db.Model):
+    # Tabela append-only (imutável) para rastrear doações e publicações no mural
     __tablename__ = "logs_auditoria"
     id = db.Column(db.Integer, primary_key=True)
     acao = db.Column(db.String(60), nullable=False)
@@ -138,6 +150,7 @@ class LogAuditoria(db.Model):
     registrado_em = db.Column(db.DateTime, nullable=False, default=agora_utc)
 
     def para_dicionario(self):
+        # Serializa o evento de auditoria com data/hora em formato ISO
         return {
             "id": self.id,
             "acao": self.acao,
