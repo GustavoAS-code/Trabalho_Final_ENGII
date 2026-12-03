@@ -6,12 +6,14 @@ from servicos.servico_mural import (
     publicar_comprovante,
 )
 
+# Blueprint do Mural de Prestação de Contas e consulta de auditoria
 bp_mural = Blueprint("mural", __name__)
 
 
 @bp_mural.route("/mural/comprovantes", methods=["POST"])
 @exigir_login(perfis_permitidos={"GESTOR"})
 def rota_publicar_comprovante():
+    # Recebe upload multipart/form-data de comprovante e publica no mural
     campanha_id = request.form.get("campanha_id")
     if not campanha_id:
         return jsonify({"erro": "O campo campanha_id e obrigatorio."}), 400
@@ -28,11 +30,13 @@ def rota_publicar_comprovante():
 
 @bp_mural.route("/mural/campanha/<int:campanha_id>", methods=["GET"])
 def rota_listar_mural(campanha_id):
+    # Endpoint público para consultar comprovantes de uma campanha
     return jsonify([c.para_dicionario() for c in listar_mural_campanha(campanha_id)]), 200
 
 
 @bp_mural.route("/auditoria/<int:campanha_id>", methods=["GET"])
 @exigir_login(perfis_permitidos={"GESTOR"})
 def rota_auditoria_campanha(campanha_id):
+    # Retorna o log imutável de transações e uploads para o gestor dono
     registros = listar_auditoria_campanha(campanha_id, gestor_id=g.usuario_id)
     return jsonify([r.para_dicionario() for r in registros]), 200

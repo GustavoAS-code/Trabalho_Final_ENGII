@@ -8,12 +8,14 @@ from servicos import ErroNegocio
 
 
 def _extensao_valida(nome_arquivo):
+    # Confere se a extensão do arquivo está na lista permitida (PDF, PNG, JPG, JPEG)
     if not nome_arquivo or "." not in nome_arquivo:
         return False
     return nome_arquivo.rsplit(".", 1)[1].lower() in current_app.config["EXTENSOES_PERMITIDAS"]
 
 
 def publicar_comprovante(campanha_id, titulo_despesa, valor_gasto, descricao, arquivo, gestor_id):
+    # Valida campos, sanitiza arquivo, salva em disco e registra log imutável
     if campanha_id is None or isinstance(campanha_id, bool):
         raise ErroNegocio("O campo campanha_id deve ser um numero inteiro valido.", 400)
     try:
@@ -41,6 +43,7 @@ def publicar_comprovante(campanha_id, titulo_despesa, valor_gasto, descricao, ar
     if not _extensao_valida(nome_seguro):
         raise ErroNegocio("Tipo de arquivo nao permitido. Envie apenas PDF, PNG, JPG ou JPEG.", 415)
 
+    # Mede o tamanho em memória antes de gravar para bloquear arquivos acima de 5 MB
     arquivo.seek(0, os.SEEK_END)
     tamanho = arquivo.tell()
     arquivo.seek(0)
@@ -81,6 +84,7 @@ def publicar_comprovante(campanha_id, titulo_despesa, valor_gasto, descricao, ar
         )
         db.session.commit()
         return comp
+    # Remove o arquivo salvo se a gravação no banco falhar (consistência)
     except Exception as erro:
         db.session.rollback()
         if os.path.exists(caminho):
@@ -89,6 +93,7 @@ def publicar_comprovante(campanha_id, titulo_despesa, valor_gasto, descricao, ar
 
 
 def listar_mural_campanha(campanha_id):
+    # Retorna publicamente os comprovantes publicados para a campanha
     campanha = db.session.get(Campanha, int(campanha_id))
     if not campanha:
         raise ErroNegocio("Campanha nao encontrada.", 404)
@@ -100,6 +105,7 @@ def listar_mural_campanha(campanha_id):
 
 
 def listar_auditoria_campanha(campanha_id, gestor_id=None):
+    # Lista eventos de auditoria da campanha restringindo o acesso ao gestor dono
     campanha = db.session.get(Campanha, int(campanha_id))
     if not campanha:
         raise ErroNegocio("Campanha nao encontrada.", 404)
