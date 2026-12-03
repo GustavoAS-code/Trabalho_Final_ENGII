@@ -6,6 +6,7 @@ METODOS_VALIDOS = {"PIX", "ASSINATURA"}
 
 
 def registrar_doacao(dados, torcedor_id):
+    # Processa doação simulada validando entrada, idempotência e transação ACID
     if not isinstance(dados, dict):
         raise ErroNegocio("Corpo da requisicao deve ser um JSON valido.", 400)
     campanha_id = dados.get("campanha_id")
@@ -36,6 +37,7 @@ def registrar_doacao(dados, torcedor_id):
         raise ErroNegocio("Metodo invalido. Use PIX ou ASSINATURA.", 400)
 
     if chave_limpa:
+        # Retorna a doação anterior se a chave de idempotência já foi processada
         existente = Doacao.query.filter_by(chave_idempotencia=chave_limpa).first()
         if existente:
             return existente
@@ -57,6 +59,7 @@ def registrar_doacao(dados, torcedor_id):
             campanha_id=campanha.id,
             torcedor_id=torcedor_id,
         )
+        # Atualiza saldo da campanha e grava log na mesma transação atômica
         campanha.valor_arrecadado = round(float(campanha.valor_arrecadado) + valor_arredondado, 2)
         db.session.add(nova_doacao)
         db.session.flush()
@@ -77,4 +80,5 @@ def registrar_doacao(dados, torcedor_id):
 
 
 def listar_doacoes_usuario(torcedor_id):
+    # Consulta o histórico de doações realizadas pelo usuário autenticado
     return Doacao.query.filter_by(torcedor_id=torcedor_id).order_by(Doacao.id.desc()).all()

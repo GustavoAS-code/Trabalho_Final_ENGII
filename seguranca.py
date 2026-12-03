@@ -6,14 +6,17 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 
 def gerar_hash_senha(senha_plana):
+    # Gera hash seguro com salting (PBKDF2) para não salvar senha em texto claro
     return generate_password_hash(senha_plana)
 
 
 def verificar_senha(senha_plana, senha_hash):
+    # Compara a senha digitada com o hash armazenado no banco
     return check_password_hash(senha_hash, senha_plana)
 
 
 def gerar_token_jwt(usuario):
+    # Emite token JWT assinado (HS256) com validade de 12 horas e perfil do usuário
     agora = datetime.now(timezone.utc)
     carga = {
         "sub": str(usuario.id),
@@ -27,6 +30,7 @@ def gerar_token_jwt(usuario):
 
 
 def exigir_login(perfis_permitidos=None):
+    # Decorator que valida o Bearer Token JWT e restringe acesso por perfil (RBAC)
     def decorador(funcao):
         @wraps(funcao)
         def wrapper(*args, **kwargs):
@@ -41,6 +45,7 @@ def exigir_login(perfis_permitidos=None):
                 return jsonify({"erro": "Token expirado. Faca login novamente."}), 401
             except jwt.InvalidTokenError:
                 return jsonify({"erro": "Token de autenticacao invalido."}), 401
+            # Injeta id e perfil no contexto global da requisição para uso nas rotas
             g.usuario_id = int(dados["sub"])
             g.usuario_perfil = dados["perfil"]
             if perfis_permitidos and g.usuario_perfil not in perfis_permitidos:

@@ -4,6 +4,7 @@ from servicos import ErroNegocio
 
 
 def criar_equipe(dados, gestor_id):
+    # Valida os dados da equipe amadora e a vincula ao gestor autenticado
     if not isinstance(dados, dict):
         raise ErroNegocio("Corpo da requisicao deve ser um JSON valido.", 400)
     nome = str(dados.get("nome") or "").strip()
@@ -25,10 +26,12 @@ def criar_equipe(dados, gestor_id):
 
 
 def listar_equipes():
+    # Retorna todas as equipes cadastradas ordenadas por ID
     return Equipe.query.order_by(Equipe.id.asc()).all()
 
 
 def criar_campanha(dados, gestor_id):
+    # Valida meta positiva, verifica posse da equipe e cria nova campanha
     if not isinstance(dados, dict):
         raise ErroNegocio("Corpo da requisicao deve ser um JSON valido.", 400)
     titulo = str(dados.get("titulo") or "").strip()
@@ -55,6 +58,7 @@ def criar_campanha(dados, gestor_id):
     if not equipe:
         raise ErroNegocio("Equipe nao encontrada.", 404)
     if equipe.gestor_id != gestor_id:
+        # Impede que um gestor crie campanhas em equipes de terceiros
         raise ErroNegocio("Voce so pode criar campanhas para suas proprias equipes.", 403)
     campanha = Campanha(
         titulo=titulo,
@@ -68,10 +72,12 @@ def criar_campanha(dados, gestor_id):
 
 
 def listar_campanhas():
+    # Lista campanhas da mais recente para a mais antiga
     return Campanha.query.order_by(Campanha.id.desc()).all()
 
 
 def buscar_campanha(campanha_id):
+    # Busca campanha por ID ou lança erro 404 caso não exista
     campanha = db.session.get(Campanha, campanha_id)
     if not campanha:
         raise ErroNegocio("Campanha nao encontrada.", 404)
@@ -79,6 +85,7 @@ def buscar_campanha(campanha_id):
 
 
 def encerrar_campanha(campanha_id, gestor_id):
+    # Realiza inativação lógica da campanha validando se o usuário é o dono
     campanha = buscar_campanha(campanha_id)
     if campanha.equipe.gestor_id != gestor_id:
         raise ErroNegocio("Apenas o gestor da equipe pode encerrar esta campanha.", 403)

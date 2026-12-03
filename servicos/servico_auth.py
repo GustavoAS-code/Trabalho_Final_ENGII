@@ -7,6 +7,7 @@ PERFIS_VALIDOS = {"GESTOR", "TORCEDOR"}
 
 
 def cadastrar_usuario(dados):
+    # Valida campos obrigatórios, unicidade de e-mail e persiste novo usuário
     if not isinstance(dados, dict):
         raise ErroNegocio("Corpo da requisicao deve ser um JSON valido.", 400)
     nome = str(dados.get("nome", "")).strip()
@@ -23,6 +24,7 @@ def cadastrar_usuario(dados):
         raise ErroNegocio("Perfil invalido. Use GESTOR ou TORCEDOR.", 400)
     if Usuario.query.filter_by(email=email).first():
         raise ErroNegocio("Ja existe um usuario cadastrado com este e-mail.", 409)
+    # Armazena a senha apenas como hash seguro antes de confirmar no banco
     novo = Usuario(nome=nome, email=email, senha_hash=gerar_hash_senha(senha), perfil=perfil)
     db.session.add(novo)
     db.session.commit()
@@ -30,6 +32,7 @@ def cadastrar_usuario(dados):
 
 
 def autenticar_usuario(dados):
+    # Confere credenciais de login e devolve token JWT junto aos dados públicos
     if not isinstance(dados, dict):
         raise ErroNegocio("Corpo da requisicao deve ser um JSON valido.", 400)
     email = str(dados.get("email", "")).strip().lower()
